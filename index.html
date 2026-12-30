@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Kite — Turn every release into a marketing moment</title>
+  <meta name="description" content="Kite turns your GitHub releases into a beautiful changelog widget, a weekly email and a Slack announcement — in two minutes, with no code to maintain.">
+  <meta property="og:title" content="Kite — Turn every release into a marketing moment">
+  <meta property="og:description" content="A changelog widget, email digest and Slack bot for micro-SaaS teams. Free to start.">
+  <meta property="og:type" content="website">
+  <meta name="theme-color" content="#0b0a1a">
+
+  <!--
+    LaunchFold Lite — a single-file landing page (HTML + Tailwind CSS v4 CDN + vanilla JS).
+    No build step. Open this file in a browser, edit the text, ship it.
+    Rebrand: change the variables in the <style id="lf-tokens"> block below.
+  -->
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+  <!-- ===== DESIGN TOKENS — edit these 14 values to rebrand the page ===== -->
+  <style id="lf-tokens">
+    :root {
+      --lf-brand:        #7c3aed;
+      --lf-brand-strong: #6d28d9;
+      --lf-brand-soft:   #ede9fe;
+      --lf-accent:       #fbbf24;
+      --lf-ink:          #0a0a14;
+      --lf-muted:        #6b7186;
+      --lf-line:         #e6e7ef;
+      --lf-paper:        #ffffff;
+      --lf-paper-2:      #f6f6fb;
+      --lf-night:        #0b0a1a;
+      --lf-night-2:      #15132b;
+      --lf-night-3:      #201d3d;
+      --lf-radius:       1.25rem;
+      --lf-font-display: "Plus Jakarta Sans", "Inter", ui-sans-serif, system-ui, sans-serif;
+      --lf-font-body:    "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    }
+  </style>
+
+  <!-- Apply the saved theme before first paint (no flash) -->
+  <script>
+    (function () {
+      var saved = localStorage.getItem('kite-theme');
+      var dark = saved ? saved === 'dark' : true; /* dark-first */
+      if (dark) document.documentElement.classList.add('dark');
+    })();
+  </script>
+
+  <!-- Tailwind CSS v4 — official browser build, no build step -->
+  <script src="https://cdn.jsdelivr.net/npm/@tailwindcss/browser@4"></script>
+  <style type="text/tailwindcss">
+    @custom-variant dark (&:where(.dark, .dark *));
+    @theme inline {
+      --color-brand: var(--lf-brand);
+      --color-brand-strong: var(--lf-brand-strong);
+      --color-brand-soft: var(--lf-brand-soft);
+      --color-accent: var(--lf-accent);
+      --color-ink: var(--lf-ink);
+      --color-muted: var(--lf-muted);
+      --color-line: var(--lf-line);
+      --color-paper: var(--lf-paper);
+      --color-paper-2: var(--lf-paper-2);
+      --color-night: var(--lf-night);
+      --color-night-2: var(--lf-night-2);
+      --color-night-3: var(--lf-night-3);
+      --font-sans: var(--lf-font-body);
+      --font-display: var(--lf-font-display);
+      --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      --radius-card: var(--lf-radius);
+    }
+    @keyframes kite-pulse { 0%,100% { opacity:.35; transform:scale(.85) } 50% { opacity:1; transform:scale(1.08) } }
+    @keyframes kite-float { 0%,100% { transform:translateY(0) } 50% { transform:translateY(-7px) } }
+    .k-pulse { animation: kite-pulse 2.4s ease-in-out infinite; }
+    .k-float { animation: kite-float 6s ease-in-out infinite; }
+    @media (prefers-reduced-motion: reduce) { .k-pulse, .k-float { animation: none; } }
+  </style>
+</head>
+
+<body class="bg-paper font-sans text-slate-700 antialiased selection:bg-brand selection:text-white dark:bg-night dark:text-slate-300">
+
+  <!-- ============================================================ NAV -->
+  <header class="fixed inset-x-0 top-0 z-50 border-b border-line/70 bg-paper/80 backdrop-blur-xl dark:border-white/10 dark:bg-night/80">
+    <nav class="mx-auto flex h-16 max-w-7xl items-center justify-between px-5 sm:px-8" aria-label="Main">
+      <a href="#top" class="flex items-center gap-2.5">
+        <span class="grid size-9 place-items-center rounded-xl bg-linear-to-br from-brand to-fuchsia-500 shadow-lg shadow-brand/30">
+          <svg viewBox="0 0 24 24" class="size-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 12 4l8 16-8-4-8 4Z"/></svg>
+        </span>
+        <span class="font-display text-lg font-extrabold tracking-tight text-ink dark:text-white">Kite</span>
+      </a>
+
+      <div class="hidden items-center gap-8 text-sm font-medium md:flex">
+        <a href="#features" class="text-muted transition hover:text-ink dark:hover:text-white">Features</a>
+        <a href="#how" class="text-muted transition hover:text-ink dark:hover:text-white">How it works</a>
+        <a href="#pricing" class="text-muted transition hover:text-ink dark:hover:text-white">Pricing</a>
+        <a href="#faq" class="text-muted transition hover:text-ink dark:hover:text-white">FAQ</a>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="themeToggle" type="button" aria-label="Toggle dark mode" class="grid size-9 place-items-center rounded-full border border-line text-muted transition hover:border-brand hover:text-brand dark:border-white/15 dark:text-slate-300">
+          <svg class="size-4 dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8Z"/></svg>
+          <svg class="hidden size-4 dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
+        </button>
+        <a href="#pricing" class="hidden rounded-full px-4 py-2 text-sm font-semibold text-ink transition hover:text-brand sm:block dark:text-white">Sign in</a>
+        <a href="#pricing" class="hidden rounded-full bg-brand px-4 py-2 text-sm font-semibold text-white shadow-lg shadow-brand/25 transition hover:bg-brand-strong sm:inline-flex">Start free</a>
+        <!-- mobile menu button -->
+        <button id="menuBtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileMenu" class="grid size-9 place-items-center rounded-full border border-line text-ink md:hidden dark:border-white/15 dark:text-white">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+        </button>
+      </div>
+    </nav>
+
+    <!-- mobile menu -->
+    <div id="mobileMenu" class="hidden border-t border-line bg-paper px-5 pb-5 pt-3 md:hidden dark:border-white/10 dark:bg-night">
+      <div class="flex flex-col gap-1 text-sm font-medium">
+        <a href="#features" class="rounded-xl px-3 py-2.5 hover:bg-paper-2 dark:hover:bg-night-2">Features</a>
+        <a href="#how" class="rounded-xl px-3 py-2.5 hover:bg-paper-2 dark:hover:bg-night-2">How it works</a>
+        <a href="#pricing" class="rounded-xl px-3 py-2.5 hover:bg-paper-2 dark:hover:bg-night-2">Pricing</a>
+        <a href="#faq" class="rounded-xl px-3 py-2.5 hover:bg-paper-2 dark:hover:bg-night-2">FAQ</a>
+        <a href="#pricing" class="mt-2 rounded-full bg-brand px-4 py-2.5 text-center font-semibold text-white">Start free</a>
+      </div>
+    </div>
+  </header>
+
+  <main id="top" class="pt-16">
+
+    <!-- ========================================================== HERO -->
+    <section class="relative overflow-hidden">
+      <div class="pointer-events-none absolute inset-0 -z-10">
+        <div class="absolute -top-48 left-1/2 h-[560px] w-[900px] -translate-x-1/2 rounded-full bg-brand/20 blur-3xl dark:bg-brand/25"></div>
+        <div class="absolute right-0 top-56 size-72 rounded-full bg-fuchsia-400/20 blur-3xl"></div>
+        <div class="absolute inset-0 bg-[linear-gradient(to_right,rgb(120_120_150/0.07)_1px,transparent_1px),linear-gradient(to_bottom,rgb(120_120_150/0.07)_1px,transparent_1px)] bg-[size:56px_56px] [mask-image:radial-gradient(ellipse_70%_55%_at_50%_0%,black,transparent)]"></div>
+      </div>
+
+      <div class="mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-14 sm:px-8 lg:grid-cols-[1.05fr_1fr] lg:pb-28 lg:pt-24">
+        <div>
+          <span class="inline-flex items-center gap-2 rounded-full border border-brand/30 bg-brand/10 px-3 py-1 text-xs font-semibold text-brand dark:text-violet-300">
+            <span class="relative flex size-2"><span class="absolute inline-flex size-2 rounded-full bg-accent k-pulse"></span><span class="relative inline-flex size-2 rounded-full bg-accent"></span></span>
+            New — one-click Slack announcements
+          </span>
+
+          <h1 class="mt-6 font-display text-4xl font-extrabold leading-[1.05] tracking-tight text-ink sm:text-5xl xl:text-[4.1rem] dark:text-white">
+            Turn every release into a marketing moment.
+          </h1>
+
+          <p class="mt-6 max-w-xl text-lg leading-relaxed text-muted dark:text-slate-400">
+            Kite turns your GitHub releases into a beautiful changelog widget, a weekly email digest and a Slack announcement — in two minutes, with nothing to maintain.
+          </p>
+
+          <div class="mt-8 flex flex-wrap items-center gap-3">
+            <a href="#pricing" class="group inline-flex items-center gap-2 rounded-full bg-brand px-6 py-3.5 text-sm font-semibold text-white shadow-xl shadow-brand/30 transition hover:bg-brand-strong">
+              Start free
+              <svg class="size-4 transition group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14m-6-6 6 6-6 6"/></svg>
+            </a>
+            <a href="#how" class="inline-flex items-center gap-2 rounded-full border border-line px-6 py-3.5 text-sm font-semibold text-ink transition hover:border-brand hover:text-brand dark:border-white/15 dark:text-white">
+              <svg class="size-4" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+              See it in action
+            </a>
+          </div>
+          <p class="mt-4 text-xs text-muted">Free for 1 project · No credit card · 2-minute setup</p>
+
+          <div class="mt-9 flex items-center gap-4">
+            <div class="flex -space-x-2.5">
+              <span class="grid size-9 place-items-center rounded-full border-2 border-paper bg-violet-500 text-[11px] font-bold text-white dark:border-night">HN</span>
+              <span class="grid size-9 place-items-center rounded-full border-2 border-paper bg-amber-500 text-[11px] font-bold text-white dark:border-night">RK</span>
+              <span class="grid size-9 place-items-center rounded-full border-2 border-paper bg-rose-500 text-[11px] font-bold text-white dark:border-night">EL</span>
+              <span class="grid size-9 place-items-center rounded-full border-2 border-paper bg-emerald-500 text-[11px] font-bold text-white dark:border-night">+2k</span>
+            </div>
+            <p class="text-sm text-muted"><span class="font-semibold text-ink dark:text-white">2,300+ products</span> ship their change log with Kite</p>
+          </div>
+        </div>
+
+        <!-- interactive preview card -->
+        <div class="relative">
+          <div class="absolute -inset-6 -z-10 rounded-[2.5rem] bg-linear-to-tr from-brand/30 via-transparent to-fuchsia-400/30 blur-2xl"></div>
+          <div class="overflow-hidden rounded-3xl border border-line bg-white shadow-[0_24px_70px_-28px_rgb(10_11_20/0.28)] dark:border-white/10 dark:bg-night-2">
+            <div class="flex items-center gap-2 border-b border-line bg-paper-2 px-4 py-3 dark:border-white/10 dark:bg-night-3">
+              <span class="size-2.5 rounded-full bg-rose-400"></span><span class="size-2.5 rounded-full bg-amber-400"></span><span class="size-2.5 rounded-full bg-emerald-400"></span>
+              <span class="ml-3 flex-1 truncate rounded-md bg-white px-2.5 py-1 font-mono text-[11px] text-muted dark:bg-night dark:text-slate-500">your-app.com/changelog</span>
+              <span class="hidden items-center gap-1.5 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-semibold text-emerald-600 sm:inline-flex dark:text-emerald-400"><span class="size-1.5 rounded-full bg-emerald-500"></span>Live</span>
+            </div>
+
+            <div class="flex gap-1 border-b border-line px-3 pt-3 dark:border-white/10" role="tablist" aria-label="Preview">
+              <button role="tab" aria-selected="true" data-tab="widget" class="rounded-t-lg border-b-2 border-brand px-3.5 py-2 text-xs font-semibold text-brand">Changelog widget</button>
+              <button role="tab" aria-selected="false" data-tab="email" class="rounded-t-lg border-b-2 border-transparent px-3.5 py-2 text-xs font-semibold text-muted hover:text-ink dark:hover:text-white">Email digest</button>
+              <button role="tab" aria-selected="false" data-tab="slack" class="rounded-t-lg border-b-2 border-transparent px-3.5 py-2 text-xs font-semibold text-muted hover:text-ink dark:hover:text-white">Slack post</button>
+            </div>
+
+            <!-- panel: widget -->
+            <div data-panel="widget" class="space-y-3 p-5">
+              <div class="rounded-2xl border border-line p-4 dark:border-white/10">
+                <div class="flex items-center justify-between">
+                  <span class="rounded-full bg-brand-soft px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-brand dark:bg-brand/25 dark:text-violet-200">New</span>
+                  <span class="font-mono text-[10px] text-muted">v2.4 · 2 days ago</span>
+                </div>
+                <p class="mt-2 font-display text-sm font-bold text-ink dark:text-white">Realtime team presence in the editor</p>
+                <p class="mt-1 text-xs leading-relaxed text-muted dark:text-slate-400">See who is viewing a document, follow their cursor and hop between cursors with Tab.</p>
+              </div>
+              <div class="rounded-2xl border border-line p-4 dark:border-white/10">
+                <div class="flex items-center justify-between">
+                  <span class="rounded-full bg-amber-100 px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-amber-700">Improved</span>
+                  <span class="font-mono text-[10px] text-muted">v2.3 · 9 days ago</span>
+                </div>
+                <p class="mt-2 font-display text-sm font-bold text-ink dark:text-white">Search is now 3× faster</p>
+                <p class="mt-1 text-xs leading-relaxed text-muted dark:text-slate-400">Typo tolerance, instant file filter and keyboard-first result navigation.</p>
+              </div>
+              <div class="flex items-center gap-2 rounded-xl bg-paper-2 px-4 py-3 text-[11px] text-muted dark:bg-night-3">
+                <svg class="size-4 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h10"/></svg>
+                <span class="font-mono">&lt;div data-kite="acme"&gt;&lt;/div&gt;</span>
+                <span class="ml-auto rounded-md bg-ink px-2 py-0.5 font-mono text-[10px] font-semibold text-white dark:bg-white dark:text-ink">1 line</span>
+              </div>
+            </div>
+
+            <!-- panel: email -->
+            <div data-panel="email" class="hidden space-y-3 p-5">
+              <div class="rounded-2xl bg-paper-2 p-4 dark:bg-night-3">
+                <p class="font-mono text-[10px] text-muted">From: Kite &lt;updates@kite.dev&gt;</p>
+                <p class="mt-1 font-display text-sm font-bold text-ink dark:text-white">What’s new in Acme this week</p>
+                <p class="mt-2 text-xs leading-relaxed text-muted dark:text-slate-400">3 updates · 2 improvements · 1 fix. One short email every Tuesday at 10:00 in your reader’s timezone.</p>
+                <div class="mt-3 flex gap-2">
+                  <span class="rounded-full bg-brand px-3 py-1 text-[10px] font-bold text-white">See what’s new →</span>
+                </div>
+              </div>
+              <div class="grid grid-cols-3 gap-2 text-center">
+                <div class="rounded-xl border border-line p-3 dark:border-white/10"><p class="font-display text-lg font-extrabold text-ink dark:text-white">46%</p><p class="text-[10px] text-muted">average open rate</p></div>
+                <div class="rounded-xl border border-line p-3 dark:border-white/10"><p class="font-display text-lg font-extrabold text-ink dark:text-white">8.2%</p><p class="text-[10px] text-muted">click-through</p></div>
+                <div class="rounded-xl border border-line p-3 dark:border-white/10"><p class="font-display text-lg font-extrabold text-ink dark:text-white">0</p><p class="text-[10px] text-muted">lines of code</p></div>
+              </div>
+            </div>
+
+            <!-- panel: slack -->
+            <div data-panel="slack" class="hidden space-y-3 p-5">
+              <div class="rounded-2xl border border-line p-4 dark:border-white/10">
+                <div class="flex items-center gap-2">
+                  <span class="grid size-7 place-items-center rounded-lg bg-brand text-[11px] font-bold text-white">K</span>
+                  <span class="text-xs font-bold text-ink dark:text-white">Kite</span>
+                  <span class="rounded bg-paper-2 px-1.5 py-0.5 text-[9px] font-semibold text-muted dark:bg-night-3">APP</span>
+                  <span class="ml-auto text-[10px] text-muted">10:00 AM</span>
+                </div>
+                <p class="mt-2.5 text-xs font-bold text-ink dark:text-white">🚀 Acme v2.4 is out</p>
+                <p class="mt-1 text-xs leading-relaxed text-muted dark:text-slate-400">Realtime team presence in the editor — <span class="text-brand dark:text-violet-300">read the 3 notes →</span></p>
+                <div class="mt-3 flex gap-2 border-t border-line pt-3 dark:border-white/10">
+                  <span class="rounded-lg border border-line px-2.5 py-1 text-[11px] font-semibold dark:border-white/15">👍 4</span>
+                  <span class="rounded-lg border border-line px-2.5 py-1 text-[11px] font-semibold dark:border-white/15">🔥 2</span>
+                </div>
+              </div>
+              <p class="text-[11px] text-muted">Posts to any channel the moment you tag a release in GitHub.</p>
+            </div>
+          </div>
+
+          <div class="k-float absolute -bottom-16 -left-4 hidden items-center gap-2.5 rounded-2xl border border-line bg-white px-4 py-3 shadow-[0_24px_70px_-28px_rgb(10_11_20/0.28)] sm:flex dark:border-white/10 dark:bg-night-2">
+            <span class="grid size-8 place-items-center rounded-full bg-emerald-500/15 text-emerald-500"><svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg></span>
+            <div class="text-xs"><p class="font-semibold text-ink dark:text-white">Release published</p><p class="text-muted">widget + email + Slack · 1.2 s</p></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- logo strip -->
+      <div class="border-y border-line bg-paper-2/60 dark:border-white/10 dark:bg-white/[0.02]">
+        <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-center gap-x-12 gap-y-4 px-5 py-6 sm:px-8">
+          <span class="text-xs font-semibold uppercase tracking-[0.2em] text-muted">Teams shipping with Kite</span>
+          <span class="font-display text-lg font-bold tracking-tight text-muted/80">Northwind</span>
+          <span class="font-display text-lg font-bold tracking-tight text-muted/80">Fabrikam</span>
+          <span class="font-display text-lg font-bold tracking-tight text-muted/80">Contoso</span>
+          <span class="font-display text-lg font-bold tracking-tight text-muted/80">Proseware</span>
+          <span class="font-display text-lg font-bold tracking-tight text-muted/80">Adventure Works</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ====================================================== FEATURES (BENTO) -->
+    <section id="features" class="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-28">
+      <div class="max-w-2xl">
+        <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand dark:text-violet-300">Everything in the box</p>
+        <h2 class="mt-3 font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl dark:text-white">Write the release. Kite does the rest.</h2>
+        <p class="mt-4 text-lg text-muted dark:text-slate-400">One source of truth for every change you ship — and three places your customers actually look.</p>
+      </div>
+
+      <div class="mt-12 grid gap-5 md:grid-cols-3">
+        <!-- A (wide) -->
+        <article class="rounded-card border border-line bg-paper-2 p-7 transition hover:border-brand/50 md:col-span-2 dark:border-white/10 dark:bg-night-2">
+          <div class="flex flex-wrap items-start justify-between gap-6">
+            <div class="max-w-md">
+              <span class="inline-grid size-10 place-items-center rounded-xl bg-brand/10 text-brand"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/><circle cx="17" cy="18" r="3"/></svg></span>
+              <h3 class="mt-5 font-display text-xl font-bold text-ink dark:text-white">A changelog that writes itself from GitHub</h3>
+              <p class="mt-2 text-sm leading-relaxed text-muted dark:text-slate-400">Tag a release and Kite drafts the entry from your pull requests. Edit it in plain English, publish in one click.</p>
+            </div>
+            <div class="hidden shrink-0 flex-col gap-2 pt-2 sm:flex">
+              <div class="flex items-center gap-2 rounded-xl border border-brand/30 bg-brand/10 px-3 py-1.5 text-xs font-semibold text-brand"><span class="size-1.5 rounded-full bg-brand"></span>PR #412 merged</div>
+              <div class="ml-6 flex items-center gap-2 rounded-xl border border-amber-400/30 bg-amber-400/10 px-3 py-1.5 text-xs font-semibold text-amber-600"><span class="size-1.5 rounded-full bg-amber-400"></span>Draft ready for review</div>
+              <div class="flex items-center gap-2 rounded-xl border border-emerald-400/30 bg-emerald-400/10 px-3 py-1.5 text-xs font-semibold text-emerald-600"><span class="size-1.5 rounded-full bg-emerald-400"></span>Published to 3 channels</div>
+            </div>
+          </div>
+          <div class="mt-6 flex items-center gap-3 rounded-2xl border border-line bg-white p-4 dark:border-white/10 dark:bg-night">
+            <span class="rounded-lg bg-ink px-2 py-1 font-mono text-[10px] font-bold text-white dark:bg-white dark:text-ink">v2.4</span>
+            <div class="h-2 flex-1 overflow-hidden rounded-full bg-paper-2 dark:bg-night-3"><div class="h-2 w-2/3 rounded-full bg-linear-to-r from-brand to-fuchsia-400"></div></div>
+            <span class="font-mono text-[11px] text-muted">published · 1.2 s</span>
+          </div>
+        </article>
+
+        <!-- B -->
+        <article class="rounded-card border border-line bg-paper-2 p-7 transition hover:border-brand/50 dark:border-white/10 dark:bg-night-2">
+          <span class="inline-grid size-10 place-items-center rounded-xl bg-amber-400/15 text-amber-600"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z"/></svg></span>
+          <h3 class="mt-5 font-display text-xl font-bold text-ink dark:text-white">One-click Slack &amp; Discord posts</h3>
+          <p class="mt-2 text-sm leading-relaxed text-muted dark:text-slate-400">Pick a channel, pick a tone. Kite posts the moment a release goes live — with a link back to the note.</p>
+          <div class="mt-5 rounded-2xl bg-white p-4 dark:bg-night">
+            <p class="text-[11px] font-semibold text-ink dark:text-white">🚀 v2.4 is out</p>
+            <p class="mt-1 text-[11px] text-muted">Team presence in the editor →</p>
+            <div class="mt-3 flex gap-1.5"><span class="rounded-md bg-paper-2 px-2 py-0.5 text-[10px] dark:bg-night-3">👍 4</span><span class="rounded-md bg-paper-2 px-2 py-0.5 text-[10px] dark:bg-night-3">🔥 2</span></div>
+          </div>
+        </article>
+
+        <!-- C -->
+        <article class="rounded-card border border-line bg-paper-2 p-7 transition hover:border-brand/50 dark:border-white/10 dark:bg-night-2">
+          <span class="inline-grid size-10 place-items-center rounded-xl bg-brand/10 text-brand"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v18M3 12h18"/></svg></span>
+          <h3 class="mt-5 font-display text-xl font-bold text-ink dark:text-white">Embed in one line</h3>
+          <p class="mt-2 text-sm leading-relaxed text-muted dark:text-slate-400">Paste a single script tag. It inherits your fonts, follows dark mode and weighs under 8 KB.</p>
+          <div class="mt-5 rounded-2xl bg-ink p-4 font-mono text-[11px] text-slate-300">
+            <span class="text-slate-500">&lt;</span><span class="text-violet-300">div</span> <span class="text-amber-300">data-kite</span>=<span class="text-emerald-300">"acme"</span><span class="text-slate-500">&gt;&lt;/</span><span class="text-violet-300">div</span><span class="text-slate-500">&gt;</span>
+          </div>
+        </article>
+
+        <!-- D (wide) -->
+        <article class="rounded-card border border-line bg-paper-2 p-7 transition hover:border-brand/50 md:col-span-2 dark:border-white/10 dark:bg-night-2">
+          <div class="flex flex-wrap items-center justify-between gap-4">
+            <div class="max-w-md">
+              <span class="inline-grid size-10 place-items-center rounded-xl bg-brand/10 text-brand"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4h16v16H4z"/><path d="M4 9h16M9 4v16"/></svg></span>
+              <h3 class="mt-5 font-display text-xl font-bold text-ink dark:text-white">A weekly digest readers open</h3>
+              <p class="mt-2 text-sm leading-relaxed text-muted dark:text-slate-400">Grouped by new, improved and fixed. Sent at the best hour for each reader, from your own domain.</p>
+            </div>
+            <div class="grid w-full max-w-xs grid-cols-3 gap-2 text-center sm:w-auto">
+              <div class="rounded-xl bg-white p-3 dark:bg-night"><p class="font-display text-xl font-extrabold text-ink dark:text-white">46%</p><p class="text-[10px] text-muted">open rate</p></div>
+              <div class="rounded-xl bg-white p-3 dark:bg-night"><p class="font-display text-xl font-extrabold text-ink dark:text-white">8.2%</p><p class="text-[10px] text-muted">clicks</p></div>
+              <div class="rounded-xl bg-white p-3 dark:bg-night"><p class="font-display text-xl font-extrabold text-ink dark:text-white">0</p><p class="text-[10px] text-muted">code</p></div>
+            </div>
+          </div>
+        </article>
+
+        <!-- E (full width) -->
+        <article class="grid gap-6 rounded-card border border-line bg-paper-2 p-7 transition hover:border-brand/50 md:col-span-3 md:grid-cols-2 md:items-center dark:border-white/10 dark:bg-night-2">
+          <div>
+            <span class="inline-grid size-10 place-items-center rounded-xl bg-brand/10 text-brand"><svg class="size-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18h18"/><path d="m7 14 4-4 3 3 5-6"/></svg></span>
+            <h3 class="mt-5 font-display text-xl font-bold text-ink dark:text-white">See which release actually brought signups</h3>
+            <p class="mt-2 text-sm leading-relaxed text-muted dark:text-slate-400">A 30-day signup attribution chart per entry. No cookies, no scripts beyond the widget itself.</p>
+          </div>
+          <div class="rounded-2xl border border-line bg-white p-4 dark:border-white/10 dark:bg-night">
+            <div class="flex items-end gap-2" style="height:84px">
+              <div class="w-full rounded-t-md bg-brand/25" style="height:30%"></div>
+              <div class="w-full rounded-t-md bg-brand/40" style="height:45%"></div>
+              <div class="w-full rounded-t-md bg-brand/55" style="height:38%"></div>
+              <div class="w-full rounded-t-md bg-brand/70" style="height:62%"></div>
+              <div class="w-full rounded-t-md bg-linear-to-t from-brand to-fuchsia-400" style="height:100%"></div>
+              <div class="w-full rounded-t-md bg-brand/50" style="height:55%"></div>
+            </div>
+            <div class="mt-2 flex justify-between font-mono text-[10px] text-muted"><span>v2.0</span><span>v2.1</span><span>v2.2</span><span>v2.3</span><span>v2.4</span><span>now</span></div>
+          </div>
+        </article>
+      </div>
+
+      <!-- numbers band -->
+      <dl class="mt-14 grid grid-cols-2 gap-6 rounded-card border border-line bg-ink px-6 py-8 text-white sm:grid-cols-4 dark:border-white/10 dark:bg-night-2">
+        <div><dt class="text-xs uppercase tracking-wider text-slate-400">Products</dt><dd class="mt-1 font-display text-3xl font-extrabold">2,300+</dd></div>
+        <div><dt class="text-xs uppercase tracking-wider text-slate-400">Releases posted</dt><dd class="mt-1 font-display text-3xl font-extrabold">48k</dd></div>
+        <div><dt class="text-xs uppercase tracking-wider text-slate-400">Avg. open rate</dt><dd class="mt-1 font-display text-3xl font-extrabold">46%</dd></div>
+        <div><dt class="text-xs uppercase tracking-wider text-slate-400">Widget size</dt><dd class="mt-1 font-display text-3xl font-extrabold text-accent">&lt; 8 KB</dd></div>
+      </dl>
+    </section>
+
+    <!-- ======================================================= HOW IT WORKS -->
+    <section id="how" class="border-y border-line bg-paper-2 dark:border-white/10 dark:bg-white/[0.02]">
+      <div class="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-28">
+        <div class="mb-12 max-w-2xl">
+          <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand dark:text-violet-300">How it works</p>
+          <h2 class="mt-3 font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl dark:text-white">Three steps. Two minutes.</h2>
+        </div>
+        <ol class="grid gap-6 md:grid-cols-3">
+          <li class="rounded-card border border-line bg-paper p-7 dark:border-white/10 dark:bg-night-2">
+            <span class="font-mono text-sm font-semibold text-brand">01</span>
+            <h3 class="mt-3 font-display text-xl font-bold text-ink dark:text-white">Connect GitHub</h3>
+            <p class="mt-2 text-sm leading-relaxed text-muted dark:text-slate-400">Pick the repositories you want to track. Kite reads merged pull requests and your release tags.</p>
+          </li>
+          <li class="rounded-card border border-line bg-paper p-7 dark:border-white/10 dark:bg-night-2">
+            <span class="font-mono text-sm font-semibold text-brand">02</span>
+            <h3 class="mt-3 font-display text-xl font-bold text-ink dark:text-white">Approve the draft</h3>
+            <p class="mt-2 text-sm leading-relaxed text-muted dark:text-slate-400">Every release gets a draft in plain English. Tweak the wording, add a screenshot, hit publish.</p>
+          </li>
+          <li class="rounded-card border border-line bg-paper p-7 dark:border-white/10 dark:bg-night-2">
+            <span class="font-mono text-sm font-semibold text-brand">03</span>
+            <h3 class="mt-3 font-display text-xl font-bold text-ink dark:text-white">Kite ships it everywhere</h3>
+            <p class="mt-2 text-sm leading-relaxed text-muted dark:text-slate-400">Widget, email and Slack post go out together. You go back to building.</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ============================================================= PRICING -->
+    <section id="pricing" class="mx-auto max-w-7xl px-5 py-20 sm:px-8 lg:py-28">
+      <div class="mx-auto max-w-2xl text-center">
+        <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand dark:text-violet-300">Pricing</p>
+        <h2 class="mt-3 font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl dark:text-white">Start free. Upgrade when people notice.</h2>
+        <p class="mt-4 text-lg text-muted dark:text-slate-400">Flat price per product. No charge per subscriber.</p>
+
+        <div class="mt-8 inline-flex items-center rounded-full border border-line bg-paper-2 p-1 text-sm font-semibold dark:border-white/10 dark:bg-night-2">
+          <button id="billMonthly" type="button" class="rounded-full px-5 py-2 transition" aria-pressed="true">Monthly</button>
+          <button id="billYearly" type="button" class="rounded-full px-5 py-2 transition" aria-pressed="false">Yearly <span class="ml-1 rounded-full bg-emerald-400/20 px-2 py-0.5 text-[11px] font-bold text-emerald-600 dark:text-emerald-300">−20%</span></button>
+        </div>
+      </div>
+
+      <div class="mt-12 grid items-start gap-6 lg:grid-cols-3">
+        <!-- Hobby -->
+        <article class="rounded-card border border-line bg-paper p-8 dark:border-white/10 dark:bg-night-2">
+          <h3 class="font-display text-lg font-bold text-ink dark:text-white">Hobby</h3>
+          <p class="mt-1 text-sm text-muted dark:text-slate-400">For one side project</p>
+          <p class="mt-6"><span class="font-display text-5xl font-extrabold tracking-tight text-ink dark:text-white">$0</span><span class="text-sm text-muted"> / month</span></p>
+          <a href="#" class="mt-6 block rounded-full border border-line py-3 text-center text-sm font-semibold text-ink transition hover:border-brand hover:text-brand dark:border-white/15 dark:text-white">Start free</a>
+          <ul class="mt-7 space-y-3 text-sm">
+            <li class="flex gap-2.5"><svg class="mt-0.5 size-4 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>1 product</li>
+            <li class="flex gap-2.5"><svg class="mt-0.5 size-4 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>Changelog widget</li>
+            <li class="flex gap-2.5"><svg class="mt-0.5 size-4 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>Up to 100 email subscribers</li>
+            <li class="flex gap-2.5"><svg class="mt-0.5 size-4 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>Kite badge on the widget</li>
+          </ul>
+        </article>
+
+        <!-- Starter (highlighted) -->
+        <article class="relative rounded-card bg-linear-to-b from-brand to-brand-strong p-[1.5px] shadow-[0_24px_70px_-28px_rgb(10_11_20/0.28)] lg:-mt-4">
+          <div class="rounded-[calc(var(--lf-radius)-1px)] bg-paper p-8 dark:bg-night-2">
+            <div class="flex items-center justify-between">
+              <h3 class="font-display text-lg font-bold text-ink dark:text-white">Starter</h3>
+              <span class="rounded-full bg-brand px-3 py-1 text-[11px] font-bold text-white">Most popular</span>
+            </div>
+            <p class="mt-1 text-sm text-muted dark:text-slate-400">For a product with users</p>
+            <p class="mt-6">
+              <span class="font-display text-5xl font-extrabold tracking-tight text-ink dark:text-white" data-price="starter">$19</span><span class="text-sm text-muted"> / month</span>
+              <span class="mt-1 block text-xs font-medium text-emerald-500" data-note="starter">Billed monthly</span>
+            </p>
+            <a href="#" class="mt-6 block rounded-full bg-brand py-3 text-center text-sm font-semibold text-white shadow-lg shadow-brand/30 transition hover:bg-brand-strong">Start 14-day trial</a>
+            <ul class="mt-7 space-y-3 text-sm">
+              <li class="flex gap-2.5"><svg class="mt-0.5 size-4 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>3 products</li>
+              <li class="flex gap-2.5"><svg class="mt-0.5 size-4 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>Widget, email digest &amp; Slack posts</li>
+              <li class="flex gap-2.5"><svg class="mt-0.5 size-4 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>Custom domain &amp; no badge</li>
+              <li class="flex gap-2.5"><svg class="mt-0.5 size-4 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>Up to 2,500 subscribers</li>
+              <li class="flex gap-2.5"><svg class="mt-0.5 size-4 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>Email support within 24 h</li>
+            </ul>
+          </div>
+        </article>
+
+        <!-- Growth -->
+        <article class="rounded-card border border-line bg-paper p-8 dark:border-white/10 dark:bg-night-2">
+          <h3 class="font-display text-lg font-bold text-ink dark:text-white">Growth</h3>
+          <p class="mt-1 text-sm text-muted dark:text-slate-400">For teams &amp; agencies</p>
+          <p class="mt-6">
+            <span class="font-display text-5xl font-extrabold tracking-tight text-ink dark:text-white" data-price="growth">$59</span><span class="text-sm text-muted"> / month</span>
+            <span class="mt-1 block text-xs font-medium text-emerald-500" data-note="growth">Billed monthly</span>
+          </p>
+          <a href="#" class="mt-6 block rounded-full border border-line py-3 text-center text-sm font-semibold text-ink transition hover:border-brand hover:text-brand dark:border-white/15 dark:text-white">Start 14-day trial</a>
+          <ul class="mt-7 space-y-3 text-sm">
+            <li class="flex gap-2.5"><svg class="mt-0.5 size-4 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>Everything in Starter</li>
+            <li class="flex gap-2.5"><svg class="mt-0.5 size-4 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>Unlimited products</li>
+            <li class="flex gap-2.5"><svg class="mt-0.5 size-4 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>Signup attribution per release</li>
+            <li class="flex gap-2.5"><svg class="mt-0.5 size-4 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>Unlimited subscribers</li>
+            <li class="flex gap-2.5"><svg class="mt-0.5 size-4 shrink-0 text-brand" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 13 4 4L19 7"/></svg>Priority chat + onboarding call</li>
+          </ul>
+        </article>
+      </div>
+    </section>
+
+    <!-- ========================================================= TESTIMONIAL -->
+    <section class="border-y border-line bg-paper-2 dark:border-white/10 dark:bg-white/[0.02]">
+      <div class="mx-auto max-w-4xl px-5 py-20 text-center sm:px-8">
+        <div class="flex justify-center gap-1 text-amber-400" aria-hidden="true">
+          <svg class="size-5" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1z"/></svg>
+          <svg class="size-5" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1z"/></svg>
+          <svg class="size-5" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1z"/></svg>
+          <svg class="size-5" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1z"/></svg>
+          <svg class="size-5" viewBox="0 0 24 24" fill="currentColor"><path d="m12 2 3.1 6.3 6.9 1-5 4.9 1.2 6.8L12 17.8 5.8 21 7 14.2 2 9.3l6.9-1z"/></svg>
+        </div>
+        <blockquote class="mt-6 font-display text-2xl font-semibold leading-snug text-ink sm:text-3xl dark:text-white">
+          “We shipped every week for a year and nobody noticed. Two months after wiring up Kite, our changelog is the second-most visited page on the site.”
+        </blockquote>
+        <div class="mt-8 flex items-center justify-center gap-3 text-left">
+          <span class="grid size-11 place-items-center rounded-full bg-brand text-sm font-bold text-white">HN</span>
+          <div><p class="text-sm font-semibold text-ink dark:text-white">Hana Nordström</p><p class="text-xs text-muted">Co-founder, Proseware</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ================================================================ FAQ -->
+    <section id="faq" class="mx-auto max-w-3xl px-5 py-20 sm:px-8 lg:py-28">
+      <div class="text-center">
+        <p class="text-sm font-semibold uppercase tracking-[0.2em] text-brand dark:text-violet-300">FAQ</p>
+        <h2 class="mt-3 font-display text-3xl font-extrabold tracking-tight text-ink sm:text-4xl dark:text-white">Questions, answered</h2>
+      </div>
+
+      <div class="mt-10 space-y-3" id="faqList">
+        <div class="rounded-2xl border border-line bg-paper dark:border-white/10 dark:bg-night-2">
+          <button type="button" class="faq-btn flex w-full items-center justify-between gap-4 px-6 py-5 text-left font-display text-base font-bold text-ink dark:text-white" aria-expanded="false">
+            Do I need to know how to code?
+            <span class="faq-icon grid size-7 shrink-0 place-items-center rounded-full bg-paper-2 text-muted transition dark:bg-night-3"><svg class="size-4 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+          </button>
+          <div class="faq-panel grid grid-rows-[0fr] transition-all duration-300"><div class="overflow-hidden"><p class="px-6 pb-5 text-sm leading-relaxed text-muted dark:text-slate-400">No. Connect GitHub with one click and write your releases like a normal blog post. The embed snippet is a single copy-paste line your developer can drop anywhere.</p></div></div>
+        </div>
+        <div class="rounded-2xl border border-line bg-paper dark:border-white/10 dark:bg-night-2">
+          <button type="button" class="faq-btn flex w-full items-center justify-between gap-4 px-6 py-5 text-left font-display text-base font-bold text-ink dark:text-white" aria-expanded="false">
+            Which Git providers are supported?
+            <span class="faq-icon grid size-7 shrink-0 place-items-center rounded-full bg-paper-2 text-muted transition dark:bg-night-3"><svg class="size-4 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+          </button>
+          <div class="faq-panel grid grid-rows-[0fr] transition-all duration-300"><div class="overflow-hidden"><p class="px-6 pb-5 text-sm leading-relaxed text-muted dark:text-slate-400">GitHub today, with GitLab on the roadmap. You can also write entries by hand from the dashboard without connecting anything.</p></div></div>
+        </div>
+        <div class="rounded-2xl border border-line bg-paper dark:border-white/10 dark:bg-night-2">
+          <button type="button" class="faq-btn flex w-full items-center justify-between gap-4 px-6 py-5 text-left font-display text-base font-bold text-ink dark:text-white" aria-expanded="false">
+            Will the widget slow down my site?
+            <span class="faq-icon grid size-7 shrink-0 place-items-center rounded-full bg-paper-2 text-muted transition dark:bg-night-3"><svg class="size-4 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+          </button>
+          <div class="faq-panel grid grid-rows-[0fr] transition-all duration-300"><div class="overflow-hidden"><p class="px-6 pb-5 text-sm leading-relaxed text-muted dark:text-slate-400">It’s under 8 KB gzipped, loads asynchronously and is served from a global edge cache. It renders as plain text first, so search engines see every word.</p></div></div>
+        </div>
+        <div class="rounded-2xl border border-line bg-paper dark:border-white/10 dark:bg-night-2">
+          <button type="button" class="faq-btn flex w-full items-center justify-between gap-4 px-6 py-5 text-left font-display text-base font-bold text-ink dark:text-white" aria-expanded="false">
+            Can I import my old changelog?
+            <span class="faq-icon grid size-7 shrink-0 place-items-center rounded-full bg-paper-2 text-muted transition dark:bg-night-3"><svg class="size-4 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+          </button>
+          <div class="faq-panel grid grid-rows-[0fr] transition-all duration-300"><div class="overflow-hidden"><p class="px-6 pb-5 text-sm leading-relaxed text-muted dark:text-slate-400">Yes — paste Markdown, or import from GitHub Releases in one click. Drafts stay as drafts until you publish them.</p></div></div>
+        </div>
+        <div class="rounded-2xl border border-line bg-paper dark:border-white/10 dark:bg-night-2">
+          <button type="button" class="faq-btn flex w-full items-center justify-between gap-4 px-6 py-5 text-left font-display text-base font-bold text-ink dark:text-white" aria-expanded="false">
+            Do you take a cut of my revenue?
+            <span class="faq-icon grid size-7 shrink-0 place-items-center rounded-full bg-paper-2 text-muted transition dark:bg-night-3"><svg class="size-4 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+          </button>
+          <div class="faq-panel grid grid-rows-[0fr] transition-all duration-300"><div class="overflow-hidden"><p class="px-6 pb-5 text-sm leading-relaxed text-muted dark:text-slate-400">Never. You pay the flat plan price and nothing else — no per-subscriber fee, no revenue share.</p></div></div>
+        </div>
+        <div class="rounded-2xl border border-line bg-paper dark:border-white/10 dark:bg-night-2">
+          <button type="button" class="faq-btn flex w-full items-center justify-between gap-4 px-6 py-5 text-left font-display text-base font-bold text-ink dark:text-white" aria-expanded="false">
+            Can I cancel any time?
+            <span class="faq-icon grid size-7 shrink-0 place-items-center rounded-full bg-paper-2 text-muted transition dark:bg-night-3"><svg class="size-4 transition-transform duration-300" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span>
+          </button>
+          <div class="faq-panel grid grid-rows-[0fr] transition-all duration-300"><div class="overflow-hidden"><p class="px-6 pb-5 text-sm leading-relaxed text-muted dark:text-slate-400">One click in billing settings. Your published entries stay readable, and you can export everything as Markdown or JSON.</p></div></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ============================================================== FOOTER -->
+  <footer class="border-t border-line bg-paper-2 dark:border-white/10 dark:bg-night">
+    <div class="mx-auto max-w-7xl px-5 py-14 sm:px-8">
+      <div class="grid gap-10 md:grid-cols-[1.5fr_1fr_1fr_1fr]">
+        <div>
+          <div class="flex items-center gap-2.5">
+            <span class="grid size-8 place-items-center rounded-lg bg-linear-to-br from-brand to-fuchsia-500">
+              <svg viewBox="0 0 24 24" class="size-4 text-white" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 20 12 4l8 16-8-4-8 4Z"/></svg>
+            </span>
+            <span class="font-display text-base font-extrabold text-ink dark:text-white">Kite</span>
+          </div>
+          <p class="mt-4 max-w-xs text-sm text-muted dark:text-slate-400">The changelog your customers actually read. Built for teams who ship on Fridays.</p>
+        </div>
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-muted">Product</p>
+          <ul class="mt-4 space-y-2.5 text-sm"><li><a href="#features" class="hover:text-brand">Features</a></li><li><a href="#pricing" class="hover:text-brand">Pricing</a></li><li><a href="#how" class="hover:text-brand">How it works</a></li><li><a href="#faq" class="hover:text-brand">FAQ</a></li></ul>
+        </div>
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-muted">Resources</p>
+          <ul class="mt-4 space-y-2.5 text-sm"><li><a href="#" class="hover:text-brand">Documentation</a></li><li><a href="#" class="hover:text-brand">Changelog</a></li><li><a href="#" class="hover:text-brand">Status</a></li><li><a href="#" class="hover:text-brand">GitHub</a></li></ul>
+        </div>
+        <div>
+          <p class="text-xs font-semibold uppercase tracking-wider text-muted">Company</p>
+          <ul class="mt-4 space-y-2.5 text-sm"><li><a href="#" class="hover:text-brand">About</a></li><li><a href="#" class="hover:text-brand">Blog</a></li><li><a href="#" class="hover:text-brand">Privacy</a></li><li><a href="#" class="hover:text-brand">Terms</a></li></ul>
+        </div>
+      </div>
+      <div class="mt-12 flex flex-col items-center justify-between gap-3 border-t border-line pt-6 text-xs text-muted sm:flex-row dark:border-white/10">
+        <p>© <span id="year">2026</span> Kite Labs. All rights reserved.</p>
+        <p>Built with <span class="font-semibold text-ink dark:text-white">LaunchFold Lite</span> · zero build step</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- =========================================================== STICKY CTA -->
+  <div id="stickyCta" class="pointer-events-none fixed inset-x-0 bottom-5 z-40 flex justify-center px-4 opacity-0 translate-y-4 transition-all duration-500">
+    <div class="pointer-events-auto flex items-center gap-4 rounded-full border border-white/10 bg-ink/95 py-2 pl-5 pr-2 text-white shadow-2xl backdrop-blur dark:bg-night-2/95">
+      <p class="hidden text-sm font-medium sm:block">Ready to make your releases count?</p>
+      <p class="text-sm font-medium sm:hidden">Start free today</p>
+      <a href="#pricing" class="rounded-full bg-linear-to-r from-brand to-brand-strong px-5 py-2.5 text-sm font-semibold text-white transition hover:opacity-90">Start free</a>
+    </div>
+  </div>
+
+  <script>
+  (function () {
+    'use strict';
+
+    /* ---------- theme toggle (persisted) ---------- */
+    var root = document.documentElement;
+    document.getElementById('themeToggle').addEventListener('click', function () {
+      root.classList.toggle('dark');
+      localStorage.setItem('kite-theme', root.classList.contains('dark') ? 'dark' : 'light');
+    });
+
+    /* ---------- mobile menu ---------- */
+    var menuBtn = document.getElementById('menuBtn');
+    var mobileMenu = document.getElementById('mobileMenu');
+    menuBtn.addEventListener('click', function () {
+      var open = menuBtn.getAttribute('aria-expanded') === 'true';
+      menuBtn.setAttribute('aria-expanded', open ? 'false' : 'true');
+      mobileMenu.classList.toggle('hidden', open);
+    });
+    mobileMenu.querySelectorAll('a').forEach(function (a) {
+      a.addEventListener('click', function () {
+        mobileMenu.classList.add('hidden');
+        menuBtn.setAttribute('aria-expanded', 'false');
+      });
+    });
+
+    /* ---------- preview tabs ---------- */
+    var tabs = document.querySelectorAll('[data-tab]');
+    var panels = document.querySelectorAll('[data-panel]');
+    tabs.forEach(function (tab) {
+      tab.addEventListener('click', function () {
+        tabs.forEach(function (t) {
+          var on = t === tab;
+          t.setAttribute('aria-selected', on ? 'true' : 'false');
+          t.classList.toggle('text-brand', on);
+          t.classList.toggle('border-brand', on);
+          t.classList.toggle('text-muted', !on);
+          t.classList.toggle('border-transparent', !on);
+        });
+        panels.forEach(function (p) {
+          p.classList.toggle('hidden', p.getAttribute('data-panel') !== tab.getAttribute('data-tab'));
+        });
+      });
+    });
+
+    /* ---------- pricing toggle: monthly / yearly ---------- */
+    var prices = { starter: [19, 15], growth: [59, 47] };
+    var btnM = document.getElementById('billMonthly');
+    var btnY = document.getElementById('billYearly');
+    function setBilling(yearly) {
+      btnM.setAttribute('aria-pressed', yearly ? 'false' : 'true');
+      btnY.setAttribute('aria-pressed', yearly ? 'true' : 'false');
+      [btnM, btnY].forEach(function (b) {
+        var on = b.getAttribute('aria-pressed') === 'true';
+        b.classList.toggle('bg-ink', on);
+        b.classList.toggle('text-white', on);
+        b.classList.toggle('dark:bg-white', on);
+        b.classList.toggle('dark:text-ink', on);
+        b.classList.toggle('text-muted', !on);
+      });
+      Object.keys(prices).forEach(function (key) {
+        var price = document.querySelector('[data-price="' + key + '"]');
+        var note = document.querySelector('[data-note="' + key + '"]');
+        if (price) price.textContent = '$' + prices[key][yearly ? 1 : 0];
+        if (note) note.textContent = yearly ? 'Billed yearly · save 20%' : 'Billed monthly';
+      });
+    }
+    btnM.addEventListener('click', function () { setBilling(false); });
+    btnY.addEventListener('click', function () { setBilling(true); });
+    setBilling(false);
+
+    /* ---------- FAQ accordion ---------- */
+    document.querySelectorAll('.faq-btn').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        var panel = btn.nextElementSibling;
+        var open = btn.getAttribute('aria-expanded') === 'true';
+        btn.setAttribute('aria-expanded', open ? 'false' : 'true');
+        panel.classList.toggle('grid-rows-[1fr]', !open);
+        panel.classList.toggle('grid-rows-[0fr]', open);
+        btn.querySelector('.faq-icon svg').classList.toggle('rotate-45', !open);
+      });
+    });
+
+    /* ---------- sticky CTA: show after the hero ---------- */
+    var cta = document.getElementById('stickyCta');
+    var ticking = false;
+    function onScroll() {
+      if (ticking) return;
+      ticking = true;
+      requestAnimationFrame(function () {
+        var show = window.scrollY > 700;
+        cta.classList.toggle('opacity-0', !show);
+        cta.classList.toggle('translate-y-4', !show);
+        cta.classList.toggle('pointer-events-none', !show);
+        ticking = false;
+      });
+    }
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+
+    /* ---------- footer year ---------- */
+    document.getElementById('year').textContent = new Date().getFullYear();
+  })();
+  </script>
+</body>
+</html>
